@@ -129,13 +129,13 @@ module Paperclip
       when "!", "#"
         new_geometry
       when ">"
-        if new_geometry.width >= width && new_geometry.height >= height
+        if scale_for(new_geometry) >= 1
           self
         else
           scale_to new_geometry
         end
       when "<"
-        if new_geometry.width <= width || new_geometry.height <= height
+        if scale_for(new_geometry) <= 1
           self
         else
           scale_to new_geometry
@@ -163,9 +163,17 @@ module Paperclip
       end
     end
 
+    # the factor that fits both sides, a missing side ("100x") is 0 and sets no limit
+    def scale_for(new_geometry)
+      scales = []
+      scales << (new_geometry.width.to_f / width) if new_geometry.width > 0
+      scales << (new_geometry.height.to_f / height) if new_geometry.height > 0
+      scales.min || 1
+    end
+
     # scale to the requested geometry and preserve the aspect ratio
     def scale_to(new_geometry)
-      scale = [new_geometry.width.to_f / width.to_f, new_geometry.height.to_f / height.to_f].min
+      scale = scale_for(new_geometry)
       Paperclip::Geometry.new((width * scale).round, (height * scale).round)
     end
   end
